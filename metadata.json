@@ -1,0 +1,6 @@
+{
+  "name": "UYIRPPU",
+  "description": "Gallery-inspired fine art marketplace connecting collectors directly with living artists for original works, editions, and bespoke commissions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

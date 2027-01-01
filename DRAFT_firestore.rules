@@ -1,0 +1,301 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidMedium(val) {
+      return val in ['Painting', 'Ceramics', 'Printmaking', 'Sculpture', 'Textiles'];
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // --- Entity Validation Blueprints (No existing()/diff() inside helpers) ---
+    function isValidUserProfile(data, pathUid) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'studioName', 'bio', 'location', 'createdAt', 'updatedAt'])
+        && data.uid == pathUid
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && isValidString(data.displayName, 1, 80)
+        && isValidString(data.email, 3, 160)
+        && data.role in ['collector', 'artist']
+        && isValidOptionalString(data, 'studioName', 100)
+        && isValidOptionalString(data, 'bio', 600)
+        && isValidOptionalString(data, 'location', 80)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArtwork(data, pathId) {
+      return data.keys().hasAll([
+          'id', 'accessionNo', 'sellerId', 'artistName', 'title', 'medium',
+          'dimensions', 'year', 'edition', 'price', 'status', 'description',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'accessionNo', 'sellerId', 'artistName', 'artistLocation', 'title',
+          'medium', 'dimensions', 'year', 'edition', 'price', 'status', 'description',
+          'provenance', 'imageUrl', 'plateTheme', 'createdAt', 'updatedAt'
+        ])
+        && data.id == pathId
+        && isValidId(data.id)
+        && isValidString(data.accessionNo, 2, 40)
+        && isValidId(data.sellerId)
+        && isValidString(data.artistName, 1, 80)
+        && isValidOptionalString(data, 'artistLocation', 80)
+        && isValidString(data.title, 2, 120)
+        && isValidMedium(data.medium)
+        && isValidString(data.dimensions, 1, 60)
+        && isValidString(data.year, 4, 10)
+        && data.edition in ['Original 1/1', 'Limited Edition']
+        && data.price is number && data.price > 0 && data.price <= 1000000
+        && data.status in ['available', 'reserved', 'sold']
+        && isValidString(data.description, 1, 800)
+        && isValidOptionalString(data, 'provenance', 300)
+        && isValidOptionalString(data, 'imageUrl', 300)
+        && isValidOptionalString(data, 'plateTheme', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommission(data, pathId) {
+      return data.keys().hasAll([
+          'id', 'collectorId', 'collectorName', 'artistId', 'artistName',
+          'medium', 'dimensions', 'budget', 'timeline', 'brief', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'collectorId', 'collectorName', 'artistId', 'artistName',
+          'medium', 'dimensions', 'budget', 'timeline', 'brief', 'quoteAmount',
+          'studioNotes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id == pathId
+        && isValidId(data.id)
+        && isValidId(data.collectorId)
+        && isValidString(data.collectorName, 1, 80)
+        && isValidId(data.artistId)
+        && isValidString(data.artistName, 1, 80)
+        && isValidMedium(data.medium)
+        && isValidString(data.dimensions, 1, 60)
+        && data.budget is number && data.budget >= 50 && data.budget <= 1000000
+        && isValidString(data.timeline, 2, 40)
+        && isValidString(data.brief, 10, 1200)
+        && (!('quoteAmount' in data) || (data.quoteAmount is number && data.quoteAmount >= 0 && data.quoteAmount <= 1000000))
+        && isValidOptionalString(data, 'studioNotes', 600)
+        && data.status in ['inquiry', 'quoted', 'in_progress', 'completed', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data, pathId) {
+      return data.keys().hasAll([
+          'id', 'orderNumber', 'buyerId', 'buyerName', 'shippingAddress',
+          'shippingCity', 'shippingPostal', 'subtotal', 'shippingFee', 'total',
+          'artistPayout', 'status', 'itemTitles', 'sellerIds', 'paymentMode',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'orderNumber', 'buyerId', 'buyerName', 'shippingAddress',
+          'shippingCity', 'shippingPostal', 'subtotal', 'shippingFee', 'total',
+          'artistPayout', 'status', 'itemTitles', 'sellerIds', 'paymentMode',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == pathId
+        && isValidId(data.id)
+        && isValidString(data.orderNumber, 4, 40)
+        && isValidId(data.buyerId)
+        && isValidString(data.buyerName, 1, 80)
+        && isValidString(data.shippingAddress, 4, 200)
+        && isValidString(data.shippingCity, 2, 80)
+        && isValidString(data.shippingPostal, 2, 24)
+        && data.subtotal is number && data.subtotal > 0 && data.subtotal <= 2000000
+        && data.shippingFee is number && data.shippingFee >= 0 && data.shippingFee <= 50000
+        && data.total is number && data.total == data.subtotal + data.shippingFee
+        && data.artistPayout is number && data.artistPayout >= 0 && data.artistPayout <= data.subtotal
+        && data.status in ['confirmed', 'crated', 'shipped', 'delivered']
+        && data.itemTitles is list && data.itemTitles.size() >= 1 && data.itemTitles.size() <= 10
+        && data.itemTitles[0] is string && data.itemTitles[0].size() <= 160
+        && data.sellerIds is list && data.sellerIds.size() >= 1 && data.sellerIds.size() <= 10
+        && data.sellerIds[0] is string && isValidId(data.sellerIds[0])
+        && data.paymentMode == 'demo_settled'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (Strict PII Isolation) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'studioName', 'bio', 'location', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // --- Collection: /artworks/{artworkId} (Public Non-PII Gallery Catalog) ---
+    match /artworks/{artworkId} {
+      allow get: if isValidId(artworkId);
+      allow list: if true;
+      allow create: if isVerified()
+        && isValidId(artworkId)
+        && isValidArtwork(incoming(), artworkId)
+        && incoming().sellerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(artworkId)
+        && isValidArtwork(incoming(), artworkId)
+        && existing().sellerId == request.auth.uid
+        && incoming().sellerId == existing().sellerId
+        && incoming().id == existing().id
+        && incoming().accessionNo == existing().accessionNo
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Listing Details or Availability
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'medium', 'dimensions', 'year', 'edition', 'price',
+            'status', 'description', 'provenance', 'imageUrl', 'plateTheme', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerified()
+        && isValidId(artworkId)
+        && existing().sellerId == request.auth.uid;
+    }
+
+    // --- Collection: /commissions/{commissionId} (Private Collector & Artist Workflow) ---
+    match /commissions/{commissionId} {
+      allow get: if isSignedIn()
+        && isValidId(commissionId)
+        && (existing().collectorId == request.auth.uid || existing().artistId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.collectorId == request.auth.uid || resource.data.artistId == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(commissionId)
+        && isValidCommission(incoming(), commissionId)
+        && incoming().collectorId == request.auth.uid
+        && incoming().status == 'inquiry'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(commissionId)
+        && isValidCommission(incoming(), commissionId)
+        && !(existing().status in ['completed', 'declined'])
+        && incoming().id == existing().id
+        && incoming().collectorId == existing().collectorId
+        && incoming().artistId == existing().artistId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Artist sends quote or updates studio notes / progresses active work
+          (
+            existing().artistId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['quoteAmount', 'studioNotes', 'status', 'updatedAt'])
+            && incoming().status in ['quoted', 'in_progress', 'completed', 'declined']
+          )
+          ||
+          // Action: Collector accepts a quote, declines, or refines brief while still inquiry
+          (
+            existing().collectorId == request.auth.uid
+            && existing().status == 'inquiry'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['brief', 'dimensions', 'budget', 'timeline', 'status', 'updatedAt'])
+            && incoming().status in ['inquiry', 'declined']
+          )
+          ||
+          (
+            existing().collectorId == request.auth.uid
+            && existing().status == 'quoted'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && incoming().status in ['in_progress', 'declined']
+          )
+        );
+      allow delete: if false;
+    }
+
+    // --- Collection: /orders/{orderId} (Private Buyer & Participating Seller Orders) ---
+    match /orders/{orderId} {
+      allow get: if isSignedIn()
+        && isValidId(orderId)
+        && (existing().buyerId == request.auth.uid || request.auth.uid in existing().sellerIds);
+      allow list: if isSignedIn()
+        && (resource.data.buyerId == request.auth.uid || request.auth.uid in resource.data.sellerIds);
+      allow create: if isVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming(), orderId)
+        && incoming().buyerId == request.auth.uid
+        && incoming().status == 'confirmed'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming(), orderId)
+        && existing().status != 'delivered'
+        && request.auth.uid in existing().sellerIds
+        && incoming().buyerId == existing().buyerId
+        && incoming().total == existing().total
+        && incoming().subtotal == existing().subtotal
+        && incoming().shippingFee == existing().shippingFee
+        && incoming().artistPayout == existing().artistPayout
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Participating seller advances fulfillment status
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && (
+            (existing().status == 'confirmed' && incoming().status == 'crated')
+            || (existing().status == 'crated' && incoming().status == 'shipped')
+            || (existing().status == 'shipped' && incoming().status == 'delivered')
+          )
+        );
+      allow delete: if false;
+    }
+  }
+}

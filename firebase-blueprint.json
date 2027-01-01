@@ -1,0 +1,340 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private profile and studio configuration for authenticated buyers and artists.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["collector", "artist"]
+        },
+        "studioName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Artwork": {
+      "title": "Artwork Listing",
+      "description": "Public gallery catalog listing created by a verified artist studio (contains no PII).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accessionNo": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "sellerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "artistName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "artistLocation": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "medium": {
+          "type": "string",
+          "enum": ["Painting", "Ceramics", "Printmaking", "Sculpture", "Textiles"]
+        },
+        "dimensions": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "year": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "edition": {
+          "type": "string",
+          "enum": ["Original 1/1", "Limited Edition"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "reserved", "sold"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "provenance": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "plateTheme": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "accessionNo",
+        "sellerId",
+        "artistName",
+        "title",
+        "medium",
+        "dimensions",
+        "year",
+        "edition",
+        "price",
+        "status",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Commission": {
+      "title": "Commission Request",
+      "description": "Private bespoke artwork commission brief shared strictly between collector and assigned artist.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "collectorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "collectorName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "artistId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "artistName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "medium": {
+          "type": "string",
+          "enum": ["Painting", "Ceramics", "Printmaking", "Sculpture", "Textiles"]
+        },
+        "dimensions": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "budget": {
+          "type": "number"
+        },
+        "timeline": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "brief": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "quoteAmount": {
+          "type": "number"
+        },
+        "studioNotes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["inquiry", "quoted", "in_progress", "completed", "declined"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "collectorId",
+        "collectorName",
+        "artistId",
+        "artistName",
+        "medium",
+        "dimensions",
+        "budget",
+        "timeline",
+        "brief",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Gallery Order",
+      "description": "Private collector order and insured shipping record isolated to buyer and participating sellers.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "buyerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "shippingAddress": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "shippingCity": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "shippingPostal": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "shippingFee": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "artistPayout": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "crated", "shipped", "delivered"]
+        },
+        "itemTitles": {
+          "type": "array"
+        },
+        "sellerIds": {
+          "type": "array"
+        },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["demo_settled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "orderNumber",
+        "buyerId",
+        "buyerName",
+        "shippingAddress",
+        "shippingCity",
+        "shippingPostal",
+        "subtotal",
+        "shippingFee",
+        "total",
+        "artistPayout",
+        "status",
+        "itemTitles",
+        "sellerIds",
+        "paymentMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user profiles (PII restricted strictly to owner)."
+    },
+    "/artworks/{artworkId}": {
+      "schema": { "$ref": "#/entities/Artwork" },
+      "description": "Public gallery catalog items published by verified artists."
+    },
+    "/commissions/{commissionId}": {
+      "schema": { "$ref": "#/entities/Commission" },
+      "description": "Private commission requests scoped to collector and artist."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Private gallery orders containing shipping PII, restricted to buyer and participating sellers."
+    }
+  }
+}
